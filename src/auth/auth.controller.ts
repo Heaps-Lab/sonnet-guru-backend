@@ -18,6 +18,11 @@ import { AuthService } from './auth.service';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
 import { VerifyOtpDto, ResendOtpDto } from './dto/verify-otp.dto';
+import {
+  ForgotPasswordRequestDto,
+  VerifyForgotPasswordOtpDto,
+  ResetPasswordDto,
+} from './dto/forgot-password.dto';
 import { ApiResponse } from '../common/dto/response.dto';
 
 @ApiTags('Authentication')
@@ -277,5 +282,154 @@ export class AuthController {
   async getOTPStatus(@Query('email') email: string) {
     const result = await this.authService.getOTPStatus(email);
     return ApiResponse.success(result, 'OTP status retrieved successfully');
+  }
+
+  @Post('forgot-password')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Request password reset OTP',
+    description:
+      'Send an OTP code to the user email for password reset verification',
+  })
+  @ApiBody({ type: ForgotPasswordRequestDto })
+  @SwaggerResponse({
+    status: 200,
+    description: 'OTP sent successfully',
+    schema: {
+      example: {
+        success: true,
+        statusCode: 200,
+        message: 'OTP sent to your email. Please check your inbox.',
+        data: {
+          message: 'OTP sent to your email. Please check your inbox.',
+          otpExpiryMinutes: 5,
+        },
+      },
+    },
+  })
+  @SwaggerResponse({
+    status: 400,
+    description: 'Email not found or email sending failed',
+    schema: {
+      example: {
+        success: false,
+        statusCode: 400,
+        error: 'Bad Request',
+        message: 'User with this email does not exist',
+      },
+    },
+  })
+  async forgotPassword(
+    @Body() forgotPasswordRequestDto: ForgotPasswordRequestDto,
+  ) {
+    const result = await this.authService.forgotPasswordRequest(
+      forgotPasswordRequestDto.email,
+    );
+    return ApiResponse.success(result, result.message);
+  }
+
+  @Post('verify-forgot-password-otp')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Verify password reset OTP',
+    description:
+      'Verify the OTP code sent for password reset before allowing password change',
+  })
+  @ApiBody({ type: VerifyForgotPasswordOtpDto })
+  @SwaggerResponse({
+    status: 200,
+    description: 'OTP verified successfully',
+    schema: {
+      example: {
+        success: true,
+        statusCode: 200,
+        message: 'OTP verified successfully. You can now reset your password.',
+        data: {
+          message:
+            'OTP verified successfully. You can now reset your password.',
+          verified: true,
+        },
+      },
+    },
+  })
+  @SwaggerResponse({
+    status: 400,
+    description: 'Invalid OTP or OTP expired',
+    schema: {
+      example: {
+        success: false,
+        statusCode: 400,
+        error: 'Bad Request',
+        message: 'Invalid OTP. 4 attempts remaining.',
+      },
+    },
+  })
+  @SwaggerResponse({
+    status: 429,
+    description: 'Too many failed OTP attempts',
+    schema: {
+      example: {
+        success: false,
+        statusCode: 429,
+        error: 'Too Many Requests',
+        message: 'Too many failed OTP attempts. Please request a new OTP.',
+      },
+    },
+  })
+  async verifyForgotPasswordOtp(
+    @Body() verifyForgotPasswordOtpDto: VerifyForgotPasswordOtpDto,
+  ) {
+    const result = await this.authService.verifyForgotPasswordOtp(
+      verifyForgotPasswordOtpDto.email,
+      verifyForgotPasswordOtpDto.otp,
+    );
+    return ApiResponse.success(result, result.message);
+  }
+
+  @Post('reset-password')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Reset password with verified OTP',
+    description:
+      'Update user password after OTP verification in forgot password flow',
+  })
+  @ApiBody({ type: ResetPasswordDto })
+  @SwaggerResponse({
+    status: 200,
+    description: 'Password reset successfully',
+    schema: {
+      example: {
+        success: true,
+        statusCode: 200,
+        message:
+          'Password reset successfully. Please log in with your new password.',
+        data: {
+          message:
+            'Password reset successfully. Please log in with your new password.',
+          success: true,
+        },
+      },
+    },
+  })
+  @SwaggerResponse({
+    status: 400,
+    description: 'Bad request - invalid input or OTP not verified',
+    schema: {
+      example: {
+        success: false,
+        statusCode: 400,
+        error: 'Bad Request',
+        message: 'Please verify OTP first before resetting password',
+      },
+    },
+  })
+  async resetPassword(@Body() resetPasswordDto: ResetPasswordDto) {
+    const result = await this.authService.resetPassword(
+      resetPasswordDto.email,
+      resetPasswordDto.otp,
+      resetPasswordDto.newPassword,
+      resetPasswordDto.confirmPassword,
+    );
+    return ApiResponse.success(result, result.message);
   }
 }

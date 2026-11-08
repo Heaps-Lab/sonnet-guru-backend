@@ -90,4 +90,11 @@ export class UsersService {
       emailVerificationTokenExpiry: null,
     });
   }
+
+  async updatePassword(userId: string, newPassword: string): Promise<void> {
+    const hashedPassword = await bcrypt.hash(newPassword, 10);
+    await this.userRepository.update(userId, {
+      password: hashedPassword,
+    });
+  }
 }

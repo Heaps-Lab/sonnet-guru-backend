@@ -392,4 +392,144 @@ export class AuthService {
       );
     }
   }
+
+  async forgotPasswordRequest(email: string) {
+    // Verify user exists
+    const user = await this.usersService.findByEmail(email);
+    if (!user) {
+      throw new BadRequestException('User with this email does not exist');
+    }
+
+    // Generate OTP for password reset
+    const otp = this.otpUtil.generateOTP({
+      length: 6,
+      expiryMinutes: this.OTP_EXPIRY_MINUTES,
+    });
+
+    // Store OTP in Redis with 5-minute TTL
+    await this.redisService.setOTP(
+      `forgot_password_${email}`,
+      otp,
+      this.OTP_EXPIRY_MINUTES * 60,
+    );
+
+    // Send OTP via email
+    try {
+      await this.emailService.sendOTPVerificationEmail(email, user.name, otp);
+      this.logger.log(`✅ Password reset OTP sent to ${email}`);
+    } catch (error) {
+      this.logger.error(
+        '❌ Failed to send password reset OTP:',
+        error?.message,
+      );
+      await this.redisService.deleteOTP(`forgot_password_${email}`);
+      throw new BadRequestException(
+        'Failed to send OTP email. Please try again.',
+      );
+    }
+
+    return {
+      message: 'OTP sent to your email. Please check your inbox.',
+      otpExpiryMinutes: this.OTP_EXPIRY_MINUTES,
+    };
+  }
+
+  async verifyForgotPasswordOtp(email: string, inputOTP: string) {
+    // Get stored OTP from Redis
+    const storedOTP = await this.redisService.getOTP(
+      `forgot_password_${email}`,
+    );
+
+    if (!storedOTP) {
+      throw new BadRequestException('OTP expired or not found');
+    }
+
+    if (storedOTP !== inputOTP) {
+      // Track failed attempts
+      const key = `forgot_password_attempts_${email}`;
+      const attempts = await this.redisService.get(key);
+      const failedAttempts = (attempts ? parseInt(attempts) : 0) + 1;
+
+      if (failedAttempts >= this.MAX_OTP_ATTEMPTS) {
+        await this.redisService.deleteOTP(`forgot_password_${email}`);
+        throw new TooManyRequestsException(
+          'Too many failed OTP attempts. Please request a new OTP.',
+        );
+      }
+
+      await this.redisService.set(key, failedAttempts.toString(), 600); // 10 minute cooldown
+
+      throw new BadRequestException(
+        `Invalid OTP. ${this.MAX_OTP_ATTEMPTS - failedAttempts} attempts remaining.`,
+      );
+    }
+
+    // OTP verified - mark as verified in Redis
+    await this.redisService.set(
+      `forgot_password_verified_${email}`,
+      'true',
+      300, // 5 minute window to reset password
+    );
+
+    // Clean up OTP and attempts
+    await this.redisService.deleteOTP(`forgot_password_${email}`);
+    await this.redisService.delete(`forgot_password_attempts_${email}`);
+
+    this.logger.log(`✅ Password reset OTP verified for ${email}`);
+
+    return {
+      message: 'OTP verified successfully. You can now reset your password.',
+      verified: true,
+    };
+  }
+
+  async resetPassword(
+    email: string,
+    otp: string,
+    newPassword: string,
+    confirmPassword: string,
+  ) {
+    // Validate passwords match
+    if (newPassword !== confirmPassword) {
+      throw new BadRequestException('Passwords do not match');
+    }
+
+    // Validate password strength
+    if (newPassword.length < 8) {
+      throw new BadRequestException(
+        'Password must be at least 8 characters long',
+      );
+    }
+
+    // Verify OTP was already verified
+    const isVerified = await this.redisService.get(
+      `forgot_password_verified_${email}`,
+    );
+
+    if (!isVerified) {
+      throw new BadRequestException(
+        'Please verify OTP first before resetting password',
+      );
+    }
+
+    // Get user
+    const user = await this.usersService.findByEmail(email);
+    if (!user) {
+      throw new BadRequestException('User not found');
+    }
+
+    // Update password
+    await this.usersService.updatePassword(user.id, newPassword);
+
+    // Clean up Redis data
+    await this.redisService.delete(`forgot_password_verified_${email}`);
+
+    this.logger.log(`✅ Password reset successful for ${email}`);
+
+    return {
+      message:
+        'Password reset successfully. Please log in with your new password.',
+      success: true,
+    };
+  }
 }

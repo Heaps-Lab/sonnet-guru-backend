@@ -1,4 +1,9 @@
-import { Injectable, Logger, OnModuleInit, OnModuleDestroy } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  OnModuleInit,
+  OnModuleDestroy,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import Redis from 'ioredis';
 
@@ -62,14 +67,16 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
    * Store OTP in Redis with TTL (Time To Live)
    */
   async setOTP(
-    email: string, 
-    otp: string, 
-    ttlSeconds: number = 300 // 5 minutes default
+    email: string,
+    otp: string,
+    ttlSeconds: number = 300, // 5 minutes default
   ): Promise<void> {
     try {
       const key = this.getOTPKey(email);
       await this.redisClient.setex(key, ttlSeconds, otp);
-      this.logger.log(`📧 OTP stored for email: ${email} (TTL: ${ttlSeconds}s)`);
+      this.logger.log(
+        `📧 OTP stored for email: ${email} (TTL: ${ttlSeconds}s)`,
+      );
     } catch (error) {
       this.logger.error(`❌ Failed to store OTP for ${email}:`, error.message);
       throw error;
@@ -83,7 +90,9 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
     try {
       const key = this.getOTPKey(email);
       const otp = await this.redisClient.get(key);
-      this.logger.log(`🔍 OTP retrieved for email: ${email} - ${otp ? 'Found' : 'Not found'}`);
+      this.logger.log(
+        `🔍 OTP retrieved for email: ${email} - ${otp ? 'Found' : 'Not found'}`,
+      );
       return otp;
     } catch (error) {
       this.logger.error(`❌ Failed to get OTP for ${email}:`, error.message);
@@ -98,7 +107,9 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
     try {
       const key = this.getOTPKey(email);
       const result = await this.redisClient.del(key);
-      this.logger.log(`🗑️ OTP deleted for email: ${email} - ${result ? 'Success' : 'Not found'}`);
+      this.logger.log(
+        `🗑️ OTP deleted for email: ${email} - ${result ? 'Success' : 'Not found'}`,
+      );
       return result > 0;
     } catch (error) {
       this.logger.error(`❌ Failed to delete OTP for ${email}:`, error.message);
@@ -115,7 +126,10 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
       const ttl = await this.redisClient.ttl(key);
       return ttl; // -1 if no expiry, -2 if key doesn't exist
     } catch (error) {
-      this.logger.error(`❌ Failed to get OTP TTL for ${email}:`, error.message);
+      this.logger.error(
+        `❌ Failed to get OTP TTL for ${email}:`,
+        error.message,
+      );
       throw error;
     }
   }
@@ -124,22 +138,25 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
    * Increment OTP attempt counter for rate limiting
    */
   async incrementAttempts(
-    email: string, 
-    ttlSeconds: number = 3600 // 1 hour
+    email: string,
+    ttlSeconds: number = 3600, // 1 hour
   ): Promise<number> {
     try {
       const key = this.getAttemptsKey(email);
       const current = await this.redisClient.incr(key);
-      
+
       // Set TTL only on first attempt
       if (current === 1) {
         await this.redisClient.expire(key, ttlSeconds);
       }
-      
+
       this.logger.log(`🔢 OTP attempts for ${email}: ${current}`);
       return current;
     } catch (error) {
-      this.logger.error(`❌ Failed to increment attempts for ${email}:`, error.message);
+      this.logger.error(
+        `❌ Failed to increment attempts for ${email}:`,
+        error.message,
+      );
       throw error;
     }
   }
@@ -153,7 +170,10 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
       const attempts = await this.redisClient.get(key);
       return attempts ? parseInt(attempts, 10) : 0;
     } catch (error) {
-      this.logger.error(`❌ Failed to get attempts for ${email}:`, error.message);
+      this.logger.error(
+        `❌ Failed to get attempts for ${email}:`,
+        error.message,
+      );
       throw error;
     }
   }
@@ -168,7 +188,10 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
       this.logger.log(`🔄 Attempts reset for email: ${email}`);
       return result > 0;
     } catch (error) {
-      this.logger.error(`❌ Failed to reset attempts for ${email}:`, error.message);
+      this.logger.error(
+        `❌ Failed to reset attempts for ${email}:`,
+        error.message,
+      );
       throw error;
     }
   }
@@ -177,16 +200,19 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
    * Store temporary user data during registration
    */
   async setTempUserData(
-    email: string, 
-    userData: any, 
-    ttlSeconds: number = 1800 // 30 minutes
+    email: string,
+    userData: any,
+    ttlSeconds: number = 1800, // 30 minutes
   ): Promise<void> {
     try {
       const key = this.getTempUserKey(email);
       await this.redisClient.setex(key, ttlSeconds, JSON.stringify(userData));
       this.logger.log(`💾 Temp user data stored for: ${email}`);
     } catch (error) {
-      this.logger.error(`❌ Failed to store temp user data for ${email}:`, error.message);
+      this.logger.error(
+        `❌ Failed to store temp user data for ${email}:`,
+        error.message,
+      );
       throw error;
     }
   }
@@ -200,7 +226,10 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
       const data = await this.redisClient.get(key);
       return data ? JSON.parse(data) : null;
     } catch (error) {
-      this.logger.error(`❌ Failed to get temp user data for ${email}:`, error.message);
+      this.logger.error(
+        `❌ Failed to get temp user data for ${email}:`,
+        error.message,
+      );
       throw error;
     }
   }
@@ -215,7 +244,10 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
       this.logger.log(`🗑️ Temp user data deleted for: ${email}`);
       return result > 0;
     } catch (error) {
-      this.logger.error(`❌ Failed to delete temp user data for ${email}:`, error.message);
+      this.logger.error(
+        `❌ Failed to delete temp user data for ${email}:`,
+        error.message,
+      );
       throw error;
     }
   }
@@ -262,5 +294,46 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
   // Getter for direct Redis access if needed
   get client(): Redis {
     return this.redisClient;
+  }
+
+  /**
+   * Generic delete method for any Redis key
+   */
+  async delete(key: string): Promise<boolean> {
+    try {
+      const result = await this.redisClient.del(key);
+      return result > 0;
+    } catch (error) {
+      this.logger.error(`❌ Failed to delete key ${key}:`, error.message);
+      throw error;
+    }
+  }
+
+  /**
+   * Generic set method for any Redis key
+   */
+  async set(key: string, value: string, ttlSeconds?: number): Promise<void> {
+    try {
+      if (ttlSeconds) {
+        await this.redisClient.setex(key, ttlSeconds, value);
+      } else {
+        await this.redisClient.set(key, value);
+      }
+    } catch (error) {
+      this.logger.error(`❌ Failed to set key ${key}:`, error.message);
+      throw error;
+    }
+  }
+
+  /**
+   * Generic get method for any Redis key
+   */
+  async get(key: string): Promise<string | null> {
+    try {
+      return await this.redisClient.get(key);
+    } catch (error) {
+      this.logger.error(`❌ Failed to get key ${key}:`, error.message);
+      throw error;
+    }
   }
 }
