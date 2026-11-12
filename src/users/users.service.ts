@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { User } from './entities/user.entity';
+import { Role } from '../common/enums/role.enum';
 import * as bcrypt from 'bcrypt';
 
 @Injectable()
@@ -95,6 +96,41 @@ export class UsersService {
     const hashedPassword = await bcrypt.hash(newPassword, 10);
     await this.userRepository.update(userId, {
       password: hashedPassword,
+    });
+  }
+
+  async createAdmin(adminData: {
+    name: string;
+    email: string;
+    password: string;
+    role: Role;
+  }): Promise<User> {
+    // Check if user already exists
+    const existingUser = await this.userRepository.findOne({
+      where: { email: adminData.email },
+    });
+
+    if (existingUser) {
+      throw new Error('User with this email already exists');
+    }
+
+    const hashedPassword = await bcrypt.hash(adminData.password, 10);
+    const user = this.userRepository.create({
+      name: adminData.name,
+      email: adminData.email,
+      password: hashedPassword,
+      role: adminData.role as Role,
+      isActive: true,
+      isEmailVerified: true,
+      isFirstLogin: true, // Flag for password change on first login
+    });
+
+    return this.userRepository.save(user);
+  }
+
+  async markFirstLoginComplete(userId: string): Promise<void> {
+    await this.userRepository.update(userId, {
+      isFirstLogin: false,
     });
   }
 }
