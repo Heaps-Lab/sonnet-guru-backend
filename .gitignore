@@ -70,3 +70,5 @@ nginx/logs/
 # Unnecessary files and documentation
 /unnecessary
 clean-build
+*.md
+*.txt
