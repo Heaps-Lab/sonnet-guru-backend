@@ -33,12 +33,12 @@ export class BooksService {
       throw new BadRequestException('Image URL is required');
     }
 
-    if (!createBookDto.whatsappNumber) {
-      throw new BadRequestException('WhatsApp number is required');
-    }
+    // Set default WhatsApp number if not provided
+    const whatsappNumber = createBookDto.whatsappNumber || '01821738855';
 
     const book = this.booksRepository.create({
       ...createBookDto,
+      whatsappNumber,
       createdBy: user.id,
     });
 

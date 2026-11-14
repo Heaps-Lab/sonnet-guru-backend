@@ -67,6 +67,113 @@ export class UsersService {
     });
   }
 
+  /**
+   * Get all admins (SUPER_ADMIN role only)
+   */
+  async findAllAdmins(): Promise<User[]> {
+    return this.userRepository.find({
+      where: { role: Role.ADMIN },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        phoneNumber: true,
+        role: true,
+        isActive: true,
+        createdAt: true,
+        updatedAt: true,
+      },
+      order: { createdAt: 'DESC' },
+    });
+  }
+
+  /**
+   * Get all teachers (SUPER_ADMIN role only)
+   */
+  async findAllTeachers(): Promise<User[]> {
+    return this.userRepository.find({
+      where: { role: Role.TEACHER },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        phoneNumber: true,
+        role: true,
+        isActive: true,
+        createdAt: true,
+        updatedAt: true,
+      },
+      order: { createdAt: 'DESC' },
+    });
+  }
+
+  /**
+   * Deactivate user (SUPER_ADMIN only) - Strict
+   * Cannot deactivate another SUPER_ADMIN
+   */
+  async deactivateUser(userId: string, requestedByRole: Role): Promise<User> {
+    const user = await this.userRepository.findOne({ where: { id: userId } });
+
+    if (!user) {
+      throw new Error('User not found');
+    }
+
+    // Prevent deactivating SUPER_ADMIN
+    if (user.role === Role.SUPER_ADMIN) {
+      throw new Error('Cannot deactivate Super Admin users');
+    }
+
+    // Only SUPER_ADMIN can deactivate
+    if (requestedByRole !== Role.SUPER_ADMIN) {
+      throw new Error('Only Super Admin can deactivate admins or teachers');
+    }
+
+    user.isActive = false;
+    return this.userRepository.save(user);
+  }
+
+  /**
+   * Remove/Delete user (SUPER_ADMIN only) - Strict
+   * Cannot delete another SUPER_ADMIN
+   */
+  async removeUser(userId: string, requestedByRole: Role): Promise<User> {
+    const user = await this.userRepository.findOne({ where: { id: userId } });
+
+    if (!user) {
+      throw new Error('User not found');
+    }
+
+    // Prevent deleting SUPER_ADMIN
+    if (user.role === Role.SUPER_ADMIN) {
+      throw new Error('Cannot delete Super Admin users');
+    }
+
+    // Only SUPER_ADMIN can delete
+    if (requestedByRole !== Role.SUPER_ADMIN) {
+      throw new Error('Only Super Admin can delete admins or teachers');
+    }
+
+    return this.userRepository.remove(user);
+  }
+
+  /**
+   * Activate user (SUPER_ADMIN only)
+   */
+  async activateUser(userId: string, requestedByRole: Role): Promise<User> {
+    const user = await this.userRepository.findOne({ where: { id: userId } });
+
+    if (!user) {
+      throw new Error('User not found');
+    }
+
+    if (requestedByRole !== Role.SUPER_ADMIN) {
+      throw new Error('Only Super Admin can activate users');
+    }
+
+    user.isActive = true;
+    return this.userRepository.save(user);
+  }
+
   async updateVerificationToken(
     userId: string,
     token: string,

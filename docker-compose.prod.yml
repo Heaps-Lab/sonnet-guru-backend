@@ -45,7 +45,7 @@ services:
     networks:
       - sonnet_network
     ports:
-      - '127.0.0.1:3307:3306'
+      - '3306:3306'
     command: >
       --innodb-buffer-pool-size=1G
       --max-connections=100

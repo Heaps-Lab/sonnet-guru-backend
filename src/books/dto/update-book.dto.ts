@@ -1,4 +1,10 @@
-import { IsString, IsNumber, IsOptional, IsUrl, Matches } from 'class-validator';
+import {
+  IsString,
+  IsNumber,
+  IsOptional,
+  IsUrl,
+  Matches,
+} from 'class-validator';
 import { ApiPropertyOptional } from '@nestjs/swagger';
 
 export class UpdateBookDto {
@@ -27,12 +33,36 @@ export class UpdateBookDto {
   price?: number;
 
   @ApiPropertyOptional({
-    description: 'WhatsApp number for contact (10 digits)',
-    example: '9876543210',
+    description: 'Description of the book',
+    example: 'A classic novel set in the Jazz Age...',
   })
   @IsOptional()
-  @Matches(/^\d{10}$/, {
-    message: 'WhatsApp number must be exactly 10 digits',
+  @IsString()
+  description?: string;
+
+  @ApiPropertyOptional({
+    description: 'Total number of pages',
+    example: 180,
+  })
+  @IsOptional()
+  @IsNumber()
+  totalPages?: number;
+
+  @ApiPropertyOptional({
+    description: 'Publication/Publisher name',
+    example: 'Scribner',
+  })
+  @IsOptional()
+  @IsString()
+  publicationName?: string;
+
+  @ApiPropertyOptional({
+    description: 'WhatsApp number for contact',
+    example: '01821738855',
+  })
+  @IsOptional()
+  @Matches(/^\d{10,15}$/, {
+    message: 'WhatsApp number must be 10-15 digits',
   })
   whatsappNumber?: string;
 
