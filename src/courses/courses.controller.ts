@@ -30,7 +30,9 @@ import { CreateCourseDto } from './dto/create-course.dto';
 import { UpdateCourseDto } from './dto/update-course.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
+import { PermissionGuard } from '../common/guards/permission.guard';
 import { Roles } from '../common/decorators/roles.decorator';
+import { Permission } from '../common/decorators/permission.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { User } from '../users/entities/user.entity';
 import { Role } from '../common/enums/role.enum';
@@ -41,8 +43,8 @@ export class CoursesController {
   constructor(private readonly coursesService: CoursesService) {}
 
   @Post()
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.SUPER_ADMIN, Role.ADMIN, Role.TEACHER)
+  @UseGuards(JwtAuthGuard, PermissionGuard)
+  @Permission('course_management.create')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Create a new course' })
   @ApiResponse({ status: 201, description: 'Course created successfully' })
@@ -55,15 +57,15 @@ export class CoursesController {
   }
 
   @Get()
-  @ApiOperation({ summary: 'Get all courses' })
+  @ApiOperation({ summary: 'Get all courses (PUBLIC)' })
   @ApiResponse({ status: 200, description: 'Courses retrieved successfully' })
   findAll() {
     return this.coursesService.findAll();
   }
 
   @Get('my-courses')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.TEACHER)
+  @UseGuards(JwtAuthGuard, PermissionGuard)
+  @Permission('course_management.view')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Get my courses (teacher only)' })
   @ApiResponse({
@@ -75,8 +77,8 @@ export class CoursesController {
   }
 
   @Get('enrolled')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.STUDENT)
+  @UseGuards(JwtAuthGuard, PermissionGuard)
+  @Permission('course_management.view')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Get my enrolled courses (students only)' })
   @ApiResponse({
@@ -88,11 +90,8 @@ export class CoursesController {
   }
 
   @Get(':id')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.SUPER_ADMIN, Role.ADMIN, Role.TEACHER, Role.STUDENT)
-  @ApiBearerAuth()
   @ApiParam({ name: 'id', description: 'Course ID' })
-  @ApiOperation({ summary: 'Get course by ID' })
+  @ApiOperation({ summary: 'Get course by ID (PUBLIC)' })
   @ApiResponse({ status: 200, description: 'Course retrieved successfully' })
   @ApiResponse({ status: 404, description: 'Course not found' })
   findOne(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user?: User) {
@@ -100,8 +99,8 @@ export class CoursesController {
   }
 
   @Patch(':id')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.SUPER_ADMIN, Role.ADMIN, Role.TEACHER)
+  @UseGuards(JwtAuthGuard, PermissionGuard)
+  @Permission('course_management.edit')
   @ApiBearerAuth()
   @ApiParam({ name: 'id', description: 'Course ID' })
   @ApiOperation({ summary: 'Update course' })
@@ -120,8 +119,8 @@ export class CoursesController {
   }
 
   @Delete(':id')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.SUPER_ADMIN, Role.ADMIN, Role.TEACHER)
+  @UseGuards(JwtAuthGuard, PermissionGuard)
+  @Permission('course_management.delete')
   @ApiBearerAuth()
   @ApiParam({ name: 'id', description: 'Course ID' })
   @ApiOperation({ summary: 'Delete course' })
@@ -136,8 +135,8 @@ export class CoursesController {
   }
 
   @Patch(':id/publish')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.SUPER_ADMIN, Role.ADMIN, Role.TEACHER)
+  @UseGuards(JwtAuthGuard, PermissionGuard)
+  @Permission('course_management.publish')
   @ApiBearerAuth()
   @ApiParam({ name: 'id', description: 'Course ID' })
   @ApiOperation({ summary: 'Publish course' })
@@ -152,8 +151,8 @@ export class CoursesController {
   }
 
   @Patch(':id/unpublish')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.SUPER_ADMIN, Role.ADMIN, Role.TEACHER)
+  @UseGuards(JwtAuthGuard, PermissionGuard)
+  @Permission('course_management.publish')
   @ApiBearerAuth()
   @ApiParam({ name: 'id', description: 'Course ID' })
   @ApiOperation({ summary: 'Unpublish course' })
@@ -168,8 +167,8 @@ export class CoursesController {
   }
 
   @Post(':id/thumbnail')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.SUPER_ADMIN, Role.ADMIN, Role.TEACHER)
+  @UseGuards(JwtAuthGuard, PermissionGuard)
+  @Permission('course_management.edit')
   @ApiBearerAuth()
   @UseInterceptors(FileInterceptor('thumbnail'))
   @ApiConsumes('multipart/form-data')

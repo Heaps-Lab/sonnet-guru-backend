@@ -16,6 +16,7 @@ import { PaymentsModule } from './payments/payments.module';
 import { TeacherApplicationsModule } from './teacher-applications/teacher-applications.module';
 import { BooksModule } from './books/books.module';
 import { RedisModule } from './common/redis/redis.module';
+import { RBACModule } from './common/rbac/rbac.module';
 import { ResponseInterceptor } from './common/interceptors/response.interceptor';
 import { HttpExceptionFilter } from './common/filters/http-exception.filter';
 import { MemoryMonitorService } from './common/services/memory-monitor.service';
@@ -74,6 +75,7 @@ import { MemoryMonitorService } from './common/services/memory-monitor.service';
 
     // Feature modules
     RedisModule,
+    RBACModule,
     AuthModule,
     UsersModule,
     CoursesModule,

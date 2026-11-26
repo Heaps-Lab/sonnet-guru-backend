@@ -23,11 +23,10 @@ import { BooksService } from './books.service';
 import { CreateBookDto } from './dto/create-book.dto';
 import { UpdateBookDto } from './dto/update-book.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
-import { RolesGuard } from '../common/guards/roles.guard';
-import { Roles } from '../common/decorators/roles.decorator';
+import { PermissionGuard } from '../common/guards/permission.guard';
+import { Permission } from '../common/decorators/permission.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { User } from '../users/entities/user.entity';
-import { Role } from '../common/enums/role.enum';
 
 @ApiTags('Books')
 @Controller('books')
@@ -38,8 +37,8 @@ export class BooksController {
    * Create a new book (Super Admin and Admin only)
    */
   @Post()
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.SUPER_ADMIN, Role.ADMIN)
+  @UseGuards(JwtAuthGuard, PermissionGuard)
+  @Permission('books.create')
   @ApiBearerAuth()
   @ApiOperation({
     summary: 'Create a new book',
@@ -66,7 +65,7 @@ export class BooksController {
    */
   @Get()
   @ApiOperation({
-    summary: 'Get all books',
+    summary: 'Get all books (PUBLIC)',
     description: 'Retrieve all books with optional pagination and filter',
   })
   @ApiQuery({
@@ -112,7 +111,7 @@ export class BooksController {
     example: 'Harry Potter',
   })
   @ApiOperation({
-    summary: 'Search books',
+    summary: 'Search books (PUBLIC)',
     description: 'Search books by name or author',
   })
   @ApiResponse({
@@ -133,7 +132,7 @@ export class BooksController {
     example: '550e8400-e29b-41d4-a716-446655440000',
   })
   @ApiOperation({
-    summary: 'Get book by ID',
+    summary: 'Get book by ID (PUBLIC)',
     description: 'Retrieve a specific book by its ID',
   })
   @ApiResponse({
@@ -152,7 +151,8 @@ export class BooksController {
    * Update book (Super Admin, Admin, or creator)
    */
   @Patch(':id')
-  @UseGuards(JwtAuthGuard, RolesGuard)
+  @UseGuards(JwtAuthGuard, PermissionGuard)
+  @Permission('books.edit')
   @ApiBearerAuth()
   @ApiParam({
     name: 'id',
@@ -160,7 +160,8 @@ export class BooksController {
   })
   @ApiOperation({
     summary: 'Update book',
-    description: 'Update a book. Only Super Admin, Admin, or creator can update.',
+    description:
+      'Update a book. Only Super Admin, Admin, or creator can update.',
   })
   @ApiResponse({
     status: 200,
@@ -186,7 +187,8 @@ export class BooksController {
    * Deactivate book (soft delete)
    */
   @Patch(':id/deactivate')
-  @UseGuards(JwtAuthGuard, RolesGuard)
+  @UseGuards(JwtAuthGuard, PermissionGuard)
+  @Permission('books.delete')
   @ApiBearerAuth()
   @ApiParam({
     name: 'id',
@@ -219,8 +221,8 @@ export class BooksController {
    * Activate book
    */
   @Patch(':id/activate')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.SUPER_ADMIN, Role.ADMIN)
+  @UseGuards(JwtAuthGuard, PermissionGuard)
+  @Permission('books.create')
   @ApiBearerAuth()
   @ApiParam({
     name: 'id',
@@ -228,7 +230,8 @@ export class BooksController {
   })
   @ApiOperation({
     summary: 'Activate book',
-    description: 'Reactivate a deactivated book. Only Super Admin and Admin can activate.',
+    description:
+      'Reactivate a deactivated book. Only Super Admin and Admin can activate.',
   })
   @ApiResponse({
     status: 200,
@@ -242,10 +245,7 @@ export class BooksController {
     status: 404,
     description: 'Book not found',
   })
-  activate(
-    @Param('id', ParseUUIDPipe) id: string,
-    @CurrentUser() user: User,
-  ) {
+  activate(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: User) {
     return this.booksService.activate(id, user);
   }
 
@@ -253,7 +253,8 @@ export class BooksController {
    * Delete book (hard delete)
    */
   @Delete(':id')
-  @UseGuards(JwtAuthGuard, RolesGuard)
+  @UseGuards(JwtAuthGuard, PermissionGuard)
+  @Permission('books.delete')
   @ApiBearerAuth()
   @ApiParam({
     name: 'id',
@@ -261,7 +262,8 @@ export class BooksController {
   })
   @ApiOperation({
     summary: 'Delete book',
-    description: 'Permanently delete a book. Only Super Admin, Admin, or creator can delete.',
+    description:
+      'Permanently delete a book. Only Super Admin, Admin, or creator can delete.',
   })
   @ApiResponse({
     status: 200,
@@ -275,10 +277,7 @@ export class BooksController {
     status: 404,
     description: 'Book not found',
   })
-  remove(
-    @Param('id', ParseUUIDPipe) id: string,
-    @CurrentUser() user: User,
-  ) {
+  remove(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: User) {
     return this.booksService.remove(id, user);
   }
 }

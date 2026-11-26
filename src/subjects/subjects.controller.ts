@@ -23,23 +23,21 @@ import { SubjectsService } from './subjects.service';
 import { CreateSubjectDto } from './dto/create-subject.dto';
 import { UpdateSubjectDto } from './dto/update-subject.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
-import { RolesGuard } from '../common/guards/roles.guard';
-import { Roles } from '../common/decorators/roles.decorator';
+import { PermissionGuard } from '../common/guards/permission.guard';
+import { Permission } from '../common/decorators/permission.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
-import { Role } from '../common/enums/role.enum';
 import { User } from '../users/entities/user.entity';
 import { Subject } from './entities/subject.entity';
 
 @ApiTags('Subjects')
 @Controller('subjects')
-@UseGuards(JwtAuthGuard)
 @ApiBearerAuth()
 export class SubjectsController {
   constructor(private readonly subjectsService: SubjectsService) {}
 
   @Post()
-  @UseGuards(RolesGuard)
-  @Roles(Role.SUPER_ADMIN, Role.ADMIN, Role.TEACHER)
+  @UseGuards(JwtAuthGuard, PermissionGuard)
+  @Permission('course_management.create')
   @ApiOperation({ summary: 'Create a new subject' })
   @ApiResponse({
     status: 201,
@@ -58,9 +56,7 @@ export class SubjectsController {
   }
 
   @Get()
-  @UseGuards(RolesGuard)
-  @Roles(Role.SUPER_ADMIN, Role.ADMIN, Role.TEACHER, Role.STUDENT)
-  @ApiOperation({ summary: 'Get all subjects' })
+  @ApiOperation({ summary: 'Get all subjects (PUBLIC)' })
   @ApiResponse({
     status: 200,
     description: 'Return all subjects.',
@@ -82,10 +78,8 @@ export class SubjectsController {
   }
 
   @Get('course/:courseId')
-  @UseGuards(RolesGuard)
-  @Roles(Role.SUPER_ADMIN, Role.ADMIN, Role.TEACHER, Role.STUDENT)
   @ApiOperation({
-    summary: 'Get all subjects for a specific course with modules',
+    summary: 'Get all subjects for a specific course with modules (PUBLIC)',
   })
   @ApiParam({
     name: 'courseId',
@@ -106,9 +100,7 @@ export class SubjectsController {
   }
 
   @Get(':id')
-  @UseGuards(RolesGuard)
-  @Roles(Role.SUPER_ADMIN, Role.ADMIN, Role.TEACHER, Role.STUDENT)
-  @ApiOperation({ summary: 'Get a subject by id' })
+  @ApiOperation({ summary: 'Get a subject by id (PUBLIC)' })
   @ApiParam({
     name: 'id',
     description: 'Subject ID',
@@ -128,8 +120,8 @@ export class SubjectsController {
   }
 
   @Patch(':id')
-  @UseGuards(RolesGuard)
-  @Roles(Role.SUPER_ADMIN, Role.ADMIN, Role.TEACHER)
+  @UseGuards(JwtAuthGuard, PermissionGuard)
+  @Permission('course_management.edit')
   @ApiOperation({ summary: 'Update a subject' })
   @ApiParam({
     name: 'id',
@@ -154,8 +146,8 @@ export class SubjectsController {
   }
 
   @Delete(':id')
-  @UseGuards(RolesGuard)
-  @Roles(Role.SUPER_ADMIN, Role.ADMIN, Role.TEACHER)
+  @UseGuards(JwtAuthGuard, PermissionGuard)
+  @Permission('course_management.delete')
   @ApiOperation({ summary: 'Delete a subject' })
   @ApiParam({
     name: 'id',
@@ -182,8 +174,8 @@ export class SubjectsController {
   }
 
   @Put('course/:courseId/reorder')
-  @UseGuards(RolesGuard)
-  @Roles(Role.SUPER_ADMIN, Role.ADMIN, Role.TEACHER)
+  @UseGuards(JwtAuthGuard, PermissionGuard)
+  @Permission('course_management.edit')
   @ApiOperation({ summary: 'Reorder subjects within a course' })
   @ApiParam({
     name: 'courseId',
@@ -235,8 +227,8 @@ export class SubjectsController {
   }
 
   @Patch(':id/stats')
-  @UseGuards(RolesGuard)
-  @Roles(Role.SUPER_ADMIN, Role.ADMIN, Role.TEACHER)
+  @UseGuards(JwtAuthGuard, PermissionGuard)
+  @Permission('course_management.edit')
   @ApiOperation({
     summary: 'Update subject statistics (total modules and duration)',
   })

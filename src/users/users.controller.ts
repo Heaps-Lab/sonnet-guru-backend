@@ -18,8 +18,10 @@ import {
 } from '@nestjs/swagger';
 import { UsersService } from './users.service';
 import { Roles } from '../common/decorators/roles.decorator';
+import { Permission } from '../common/decorators/permission.decorator';
 import { Role } from '../common/enums/role.enum';
 import { RolesGuard } from '../common/guards/roles.guard';
+import { PermissionGuard } from '../common/guards/permission.guard';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { User } from './entities/user.entity';
@@ -27,11 +29,12 @@ import { User } from './entities/user.entity';
 @ApiTags('Users')
 @ApiBearerAuth('JWT-auth')
 @Controller('users')
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, PermissionGuard)
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 
   @Get()
+  @Permission('user_management.view')
   @ApiOperation({
     summary: 'Get all users',
     description:
@@ -70,8 +73,6 @@ export class UsersController {
       },
     },
   })
-  @Roles(Role.SUPER_ADMIN, Role.ADMIN)
-  @UseGuards(RolesGuard)
   @ApiResponse({
     status: 401,
     description: 'Unauthorized - Missing or invalid JWT token',
@@ -84,8 +85,7 @@ export class UsersController {
    * Get all admins (SUPER_ADMIN only)
    */
   @Get('admins/list')
-  @UseGuards(RolesGuard)
-  @Roles(Role.SUPER_ADMIN)
+  @Permission('user_management.view')
   @ApiOperation({
     summary: 'Get all admins',
     description: 'Retrieve list of all admins. Only accessible by Super Admin.',
@@ -120,8 +120,7 @@ export class UsersController {
    * Get all teachers (SUPER_ADMIN only)
    */
   @Get('teachers/list')
-  @UseGuards(RolesGuard)
-  @Roles(Role.SUPER_ADMIN)
+  @Permission('user_management.view')
   @ApiOperation({
     summary: 'Get all teachers',
     description:
@@ -157,8 +156,7 @@ export class UsersController {
    * Deactivate admin or teacher (SUPER_ADMIN only) - STRICT
    */
   @Patch(':id/deactivate')
-  @UseGuards(RolesGuard)
-  @Roles(Role.SUPER_ADMIN)
+  @Permission('user_management.deactivate')
   @ApiParam({
     name: 'id',
     description: 'User ID (UUID)',
@@ -217,8 +215,7 @@ export class UsersController {
    * Activate admin or teacher (SUPER_ADMIN only)
    */
   @Patch(':id/activate')
-  @UseGuards(RolesGuard)
-  @Roles(Role.SUPER_ADMIN)
+  @Permission('user_management.activate')
   @ApiParam({
     name: 'id',
     description: 'User ID (UUID)',
@@ -271,8 +268,7 @@ export class UsersController {
    * Delete/Remove admin or teacher (SUPER_ADMIN only) - STRICT
    */
   @Delete(':id')
-  @UseGuards(RolesGuard)
-  @Roles(Role.SUPER_ADMIN)
+  @Permission('user_management.delete')
   @ApiParam({
     name: 'id',
     description: 'User ID (UUID)',

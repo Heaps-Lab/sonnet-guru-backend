@@ -22,11 +22,10 @@ import { AddQuestionDto } from './dto/add-question.dto';
 import { StartQuizDto } from './dto/start-quiz.dto';
 import { SubmitQuizDto } from './dto/submit-quiz.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
-import { RolesGuard } from '../common/guards/roles.guard';
-import { Roles } from '../common/decorators/roles.decorator';
+import { PermissionGuard } from '../common/guards/permission.guard';
+import { Permission } from '../common/decorators/permission.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { User } from '../users/entities/user.entity';
-import { Role } from '../common/enums/role.enum';
 
 @ApiTags('Quizzes')
 @Controller('modules/:moduleId/quizzes')
@@ -34,8 +33,8 @@ export class QuizzesController {
   constructor(private readonly quizzesService: QuizzesService) {}
 
   @Post()
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.SUPER_ADMIN, Role.ADMIN, Role.TEACHER)
+  @UseGuards(JwtAuthGuard, PermissionGuard)
+  @Permission('exam.create')
   @ApiBearerAuth()
   @ApiParam({ name: 'moduleId', description: 'Module ID' })
   @ApiOperation({ summary: 'Create a new quiz' })
@@ -57,8 +56,8 @@ export class QuizzesController {
   }
 
   @Get()
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.SUPER_ADMIN, Role.ADMIN, Role.TEACHER, Role.STUDENT)
+  @UseGuards(JwtAuthGuard, PermissionGuard)
+  @Permission('exam.view')
   @ApiBearerAuth()
   @ApiParam({ name: 'moduleId', description: 'Module ID' })
   @ApiOperation({ summary: 'Get the quiz for a module (one quiz per module)' })
@@ -77,8 +76,8 @@ export class QuizzesController {
   }
 
   @Get(':id')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.SUPER_ADMIN, Role.ADMIN, Role.TEACHER, Role.STUDENT)
+  @UseGuards(JwtAuthGuard, PermissionGuard)
+  @Permission('exam.view')
   @ApiBearerAuth()
   @ApiParam({ name: 'moduleId', description: 'Module ID' })
   @ApiParam({ name: 'id', description: 'Quiz ID' })
@@ -95,8 +94,8 @@ export class QuizzesController {
   }
 
   @Post(':id/questions')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.SUPER_ADMIN, Role.ADMIN, Role.TEACHER)
+  @UseGuards(JwtAuthGuard, PermissionGuard)
+  @Permission('exam.create')
   @ApiBearerAuth()
   @ApiParam({ name: 'moduleId', description: 'Module ID' })
   @ApiParam({ name: 'id', description: 'Quiz ID' })
@@ -120,8 +119,8 @@ export class QuizzesController {
   }
 
   @Patch(':id/publish')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.SUPER_ADMIN, Role.ADMIN, Role.TEACHER)
+  @UseGuards(JwtAuthGuard, PermissionGuard)
+  @Permission('exam.create')
   @ApiBearerAuth()
   @ApiParam({ name: 'moduleId', description: 'Module ID' })
   @ApiParam({ name: 'id', description: 'Quiz ID' })
@@ -144,8 +143,8 @@ export class QuizzesController {
   }
 
   @Post(':id/start')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.STUDENT)
+  @UseGuards(JwtAuthGuard, PermissionGuard)
+  @Permission('exam.view')
   @ApiBearerAuth()
   @ApiParam({ name: 'moduleId', description: 'Module ID' })
   @ApiParam({ name: 'id', description: 'Quiz ID' })
@@ -169,8 +168,8 @@ export class QuizzesController {
   }
 
   @Get(':id/submissions')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.SUPER_ADMIN, Role.ADMIN, Role.TEACHER)
+  @UseGuards(JwtAuthGuard, PermissionGuard)
+  @Permission('exam.manage_results')
   @ApiBearerAuth()
   @ApiParam({ name: 'moduleId', description: 'Module ID' })
   @ApiParam({ name: 'id', description: 'Quiz ID' })
@@ -194,8 +193,8 @@ export class QuizzesController {
   }
 
   @Get(':id/my-submissions')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.STUDENT)
+  @UseGuards(JwtAuthGuard, PermissionGuard)
+  @Permission('exam.view')
   @ApiBearerAuth()
   @ApiParam({ name: 'moduleId', description: 'Module ID' })
   @ApiParam({ name: 'id', description: 'Quiz ID' })
@@ -224,8 +223,8 @@ export class QuizQuestionsController {
   constructor(private readonly quizzesService: QuizzesService) {}
 
   @Delete(':id')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.SUPER_ADMIN, Role.ADMIN, Role.TEACHER)
+  @UseGuards(JwtAuthGuard, PermissionGuard)
+  @Permission('question_bank.delete')
   @ApiBearerAuth()
   @ApiParam({ name: 'id', description: 'Question ID' })
   @ApiOperation({
@@ -266,8 +265,8 @@ export class QuizQuestionsController {
   }
 
   @Patch(':id/restore')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.SUPER_ADMIN, Role.ADMIN, Role.TEACHER)
+  @UseGuards(JwtAuthGuard, PermissionGuard)
+  @Permission('question_bank.edit')
   @ApiBearerAuth()
   @ApiParam({ name: 'id', description: 'Question ID' })
   @ApiOperation({
@@ -308,8 +307,8 @@ export class QuizQuestionsController {
   }
 
   @Delete(':id/permanent')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.SUPER_ADMIN)
+  @UseGuards(JwtAuthGuard, PermissionGuard)
+  @Permission('question_bank.delete')
   @ApiBearerAuth()
   @ApiParam({ name: 'id', description: 'Question ID' })
   @ApiOperation({
@@ -357,8 +356,8 @@ export class QuizSubmissionsController {
   constructor(private readonly quizzesService: QuizzesService) {}
 
   @Post(':id/submit')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.STUDENT)
+  @UseGuards(JwtAuthGuard, PermissionGuard)
+  @Permission('exam.view')
   @ApiBearerAuth()
   @ApiParam({ name: 'id', description: 'Submission ID' })
   @ApiOperation({ summary: 'Submit quiz answers (students only)' })

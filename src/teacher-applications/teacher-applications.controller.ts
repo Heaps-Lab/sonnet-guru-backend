@@ -27,11 +27,10 @@ import { TeacherApplicationsService } from './teacher-applications.service';
 import { CreateTeacherApplicationDto } from './dto/create-teacher-application.dto';
 import { UpdateTeacherApplicationDto } from './dto/update-teacher-application.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
-import { RolesGuard } from '../common/guards/roles.guard';
-import { Roles } from '../common/decorators/roles.decorator';
+import { PermissionGuard } from '../common/guards/permission.guard';
+import { Permission } from '../common/decorators/permission.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { User } from '../users/entities/user.entity';
-import { Role } from '../common/enums/role.enum';
 import { ApiResponse as ApiResponseDto } from '../common/dto/response.dto';
 
 @ApiTags('Teacher Applications')
@@ -180,8 +179,8 @@ export class TeacherApplicationsController {
   }
 
   @Get()
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.SUPER_ADMIN)
+  @UseGuards(JwtAuthGuard, PermissionGuard)
+  @Permission('teacher_management.view')
   @ApiBearerAuth()
   @ApiOperation({
     summary: 'Get all teacher applications',
@@ -254,8 +253,8 @@ export class TeacherApplicationsController {
   }
 
   @Get('stats')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.SUPER_ADMIN)
+  @UseGuards(JwtAuthGuard, PermissionGuard)
+  @Permission('teacher_management.view')
   @ApiBearerAuth()
   @ApiOperation({
     summary: 'Get teacher application statistics',
@@ -302,8 +301,8 @@ export class TeacherApplicationsController {
   }
 
   @Get('cv/:fileName')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.SUPER_ADMIN)
+  @UseGuards(JwtAuthGuard, PermissionGuard)
+  @Permission('teacher_management.view')
   @ApiBearerAuth()
   @ApiParam({
     name: 'fileName',
@@ -384,8 +383,8 @@ export class TeacherApplicationsController {
   }
 
   @Get(':id')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.SUPER_ADMIN)
+  @UseGuards(JwtAuthGuard, PermissionGuard)
+  @Permission('teacher_management.view')
   @ApiBearerAuth()
   @ApiParam({
     name: 'id',
@@ -471,8 +470,8 @@ export class TeacherApplicationsController {
   }
 
   @Patch(':id')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.SUPER_ADMIN)
+  @UseGuards(JwtAuthGuard, PermissionGuard)
+  @Permission('teacher_management.edit')
   @ApiBearerAuth()
   @ApiParam({
     name: 'id',
@@ -584,8 +583,8 @@ export class TeacherApplicationsController {
   }
 
   @Delete(':id')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.SUPER_ADMIN)
+  @UseGuards(JwtAuthGuard, PermissionGuard)
+  @Permission('teacher_management.delete')
   @ApiBearerAuth()
   @ApiParam({
     name: 'id',

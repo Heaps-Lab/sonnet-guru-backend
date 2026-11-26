@@ -21,21 +21,21 @@ import { PaymentsService } from './payments.service';
 import { CreatePaymentClaimDto } from './dto/create-payment-claim.dto';
 import { VerifyPaymentDto } from './dto/verify-payment.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
-import { RolesGuard } from '../common/guards/roles.guard';
-import { Roles } from '../common/decorators/roles.decorator';
+import { PermissionGuard } from '../common/guards/permission.guard';
+import { Permission } from '../common/decorators/permission.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { User } from '../users/entities/user.entity';
-import { Role } from '../common/enums/role.enum';
 import { PaymentStatus } from '../common/enums/payment.enum';
 
 @ApiTags('Payments')
 @Controller('payments')
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, PermissionGuard)
 @ApiBearerAuth()
 export class PaymentsController {
   constructor(private readonly paymentsService: PaymentsService) {}
 
   @Post('manual-claim')
+  @Permission('payment.view')
   @ApiOperation({
     summary: 'Submit manual payment claim for course enrollment',
   })
@@ -59,8 +59,7 @@ export class PaymentsController {
   }
 
   @Patch('claims/:id/verify')
-  @UseGuards(RolesGuard)
-  @Roles(Role.SUPER_ADMIN, Role.ADMIN)
+  @Permission('payment.verify')
   @ApiParam({ name: 'id', description: 'Payment claim ID' })
   @ApiOperation({ summary: 'Verify payment claim (admins only)' })
   @ApiResponse({ status: 200, description: 'Payment verified successfully' })
@@ -82,8 +81,7 @@ export class PaymentsController {
   }
 
   @Get('claims')
-  @UseGuards(RolesGuard)
-  @Roles(Role.SUPER_ADMIN, Role.ADMIN)
+  @Permission('payment.view')
   @ApiQuery({
     name: 'status',
     enum: PaymentStatus,
@@ -107,6 +105,7 @@ export class PaymentsController {
   }
 
   @Get('my-claims')
+  @Permission('payment.view')
   @ApiOperation({ summary: 'Get my payment claims' })
   @ApiResponse({
     status: 200,
@@ -117,6 +116,7 @@ export class PaymentsController {
   }
 
   @Get('claims/:id')
+  @Permission('payment.view')
   @ApiParam({ name: 'id', description: 'Payment claim ID' })
   @ApiOperation({ summary: 'Get payment claim by ID' })
   @ApiResponse({
@@ -136,8 +136,7 @@ export class PaymentsController {
   }
 
   @Get('pending-claims')
-  @UseGuards(RolesGuard)
-  @Roles(Role.SUPER_ADMIN, Role.ADMIN)
+  @Permission('payment.view')
   @ApiOperation({ summary: 'Get pending payment claims (admins only)' })
   @ApiResponse({
     status: 200,
@@ -152,8 +151,7 @@ export class PaymentsController {
   }
 
   @Get('statistics')
-  @UseGuards(RolesGuard)
-  @Roles(Role.SUPER_ADMIN, Role.ADMIN)
+  @Permission('payment.view')
   @ApiOperation({ summary: 'Get payment statistics (admins only)' })
   @ApiResponse({
     status: 200,
@@ -170,12 +168,13 @@ export class PaymentsController {
 
 @ApiTags('Enrollments')
 @Controller('enrollments')
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, PermissionGuard)
 @ApiBearerAuth()
 export class EnrollmentsController {
   constructor(private readonly paymentsService: PaymentsService) {}
 
   @Get('my-enrollments')
+  @Permission('enrollment.view')
   @ApiOperation({ summary: 'Get my course enrollments' })
   @ApiResponse({
     status: 200,
@@ -186,8 +185,7 @@ export class EnrollmentsController {
   }
 
   @Get('courses/:courseId')
-  @UseGuards(RolesGuard)
-  @Roles(Role.SUPER_ADMIN, Role.ADMIN, Role.TEACHER)
+  @Permission('enrollment.view')
   @ApiParam({ name: 'courseId', description: 'Course ID' })
   @ApiOperation({
     summary: 'Get course enrollments (instructors and admins only)',
@@ -209,6 +207,7 @@ export class EnrollmentsController {
   }
 
   @Get('check/:courseId')
+  @Permission('enrollment.view')
   @ApiParam({ name: 'courseId', description: 'Course ID' })
   @ApiOperation({ summary: 'Check enrollment status for a course' })
   @ApiResponse({

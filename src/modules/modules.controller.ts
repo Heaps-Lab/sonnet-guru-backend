@@ -35,11 +35,10 @@ import { UpdateVideoDto } from './dto/update-video.dto';
 import { UploadSheetDto } from './dto/upload-sheet.dto';
 import { CompleteModuleDto } from './dto/complete-module.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
-import { RolesGuard } from '../common/guards/roles.guard';
-import { Roles } from '../common/decorators/roles.decorator';
+import { PermissionGuard } from '../common/guards/permission.guard';
+import { Permission } from '../common/decorators/permission.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { User } from '../users/entities/user.entity';
-import { Role } from '../common/enums/role.enum';
 
 @ApiTags('Modules')
 @Controller('courses/:courseId/modules')
@@ -47,8 +46,8 @@ export class ModulesController {
   constructor(private readonly modulesService: ModulesService) {}
 
   @Post()
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.SUPER_ADMIN, Role.ADMIN, Role.TEACHER)
+  @UseGuards(JwtAuthGuard, PermissionGuard)
+  @Permission('course_management.create')
   @ApiBearerAuth()
   @ApiParam({
     name: 'courseId',
@@ -69,6 +68,9 @@ export class ModulesController {
   }
 
   @Get()
+  @UseGuards(JwtAuthGuard, PermissionGuard)
+  @Permission('course_management.view')
+  @ApiBearerAuth()
   @ApiParam({
     name: 'courseId',
     description: 'Course ID (deprecated - modules now belong to subjects)',
@@ -89,6 +91,9 @@ export class ModulesController {
   }
 
   @Get(':id')
+  @UseGuards(JwtAuthGuard, PermissionGuard)
+  @Permission('course_management.view')
+  @ApiBearerAuth()
   @ApiParam({ name: 'courseId', description: 'Course ID' })
   @ApiParam({ name: 'id', description: 'Module ID' })
   @ApiOperation({ summary: 'Get module by ID' })
@@ -103,8 +108,8 @@ export class ModulesController {
   }
 
   @Patch(':id')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.SUPER_ADMIN, Role.ADMIN, Role.TEACHER)
+  @UseGuards(JwtAuthGuard, PermissionGuard)
+  @Permission('course_management.edit')
   @ApiBearerAuth()
   @ApiParam({ name: 'courseId', description: 'Course ID' })
   @ApiParam({ name: 'id', description: 'Module ID' })
@@ -124,8 +129,8 @@ export class ModulesController {
   }
 
   @Post(':id/videos')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.SUPER_ADMIN, Role.ADMIN, Role.TEACHER)
+  @UseGuards(JwtAuthGuard, PermissionGuard)
+  @Permission('course_management.edit')
   @ApiBearerAuth()
   @UseInterceptors(FileInterceptor('video'))
   @ApiConsumes('multipart/form-data')
@@ -162,8 +167,8 @@ export class ModulesController {
   }
 
   @Patch('videos/:videoId')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.SUPER_ADMIN, Role.ADMIN, Role.TEACHER)
+  @UseGuards(JwtAuthGuard, PermissionGuard)
+  @Permission('course_management.edit')
   @ApiBearerAuth()
   @UseInterceptors(FileInterceptor('video'))
   @ApiConsumes('multipart/form-data')
@@ -195,8 +200,8 @@ export class ModulesController {
   }
 
   @Post(':id/sheets')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.SUPER_ADMIN, Role.ADMIN, Role.TEACHER)
+  @UseGuards(JwtAuthGuard, PermissionGuard)
+  @Permission('course_management.edit')
   @ApiBearerAuth()
   @UseInterceptors(FileInterceptor('sheet'))
   @ApiConsumes('multipart/form-data')
@@ -224,8 +229,8 @@ export class ModulesController {
   }
 
   @Patch(':id/complete')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.SUPER_ADMIN, Role.ADMIN, Role.TEACHER)
+  @UseGuards(JwtAuthGuard, PermissionGuard)
+  @Permission('course_management.edit')
   @ApiBearerAuth()
   @ApiParam({ name: 'courseId', description: 'Course ID' })
   @ApiParam({ name: 'id', description: 'Module ID' })
@@ -253,8 +258,8 @@ export class ModulesController {
   }
 
   @Delete('videos/:videoId')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.SUPER_ADMIN, Role.ADMIN, Role.TEACHER)
+  @UseGuards(JwtAuthGuard, PermissionGuard)
+  @Permission('course_management.delete')
   @ApiBearerAuth()
   @ApiParam({ name: 'courseId', description: 'Course ID' })
   @ApiParam({ name: 'videoId', description: 'Video ID' })
@@ -274,8 +279,8 @@ export class ModulesController {
   }
 
   @Delete('sheets/:sheetId')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.SUPER_ADMIN, Role.ADMIN, Role.TEACHER)
+  @UseGuards(JwtAuthGuard, PermissionGuard)
+  @Permission('course_management.delete')
   @ApiBearerAuth()
   @ApiParam({ name: 'courseId', description: 'Course ID' })
   @ApiParam({ name: 'sheetId', description: 'Sheet ID' })
@@ -302,8 +307,8 @@ export class FilesController {
   constructor(private readonly modulesService: ModulesService) {}
 
   @Get('videos/:fileName')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.SUPER_ADMIN, Role.ADMIN, Role.TEACHER, Role.STUDENT)
+  @UseGuards(JwtAuthGuard, PermissionGuard)
+  @Permission('course_management.view')
   @ApiBearerAuth()
   @ApiOperation({
     summary: 'Stream video file (supports HTTP Range requests for seeking)',
@@ -397,8 +402,8 @@ export class FilesController {
   }
 
   @Get('sheets/:fileName')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.SUPER_ADMIN, Role.ADMIN, Role.TEACHER, Role.STUDENT)
+  @UseGuards(JwtAuthGuard, PermissionGuard)
+  @Permission('course_management.view')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Download sheet file' })
   @ApiParam({ name: 'fileName', description: 'Sheet file name' })

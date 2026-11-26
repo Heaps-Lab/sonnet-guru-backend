@@ -15,11 +15,10 @@ import {
 import { UsersService } from './users.service';
 import { CreateAdminDto } from './dto/create-admin.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
-import { RolesGuard } from '../common/guards/roles.guard';
-import { Roles } from '../common/decorators/roles.decorator';
+import { PermissionGuard } from '../common/guards/permission.guard';
+import { Permission } from '../common/decorators/permission.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { User } from './entities/user.entity';
-import { Role } from '../common/enums/role.enum';
 import { ApiResponse as ApiResponseDto } from '../common/dto/response.dto';
 
 @ApiTags('Admin Management')
@@ -28,8 +27,8 @@ export class AdminController {
   constructor(private readonly usersService: UsersService) {}
 
   @Post('create-admin')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.SUPER_ADMIN)
+  @UseGuards(JwtAuthGuard, PermissionGuard)
+  @Permission('user_management.create')
   @HttpCode(HttpStatus.CREATED)
   @ApiBearerAuth()
   @ApiOperation({
@@ -94,7 +93,11 @@ export class AdminController {
 
       const { password, ...adminData } = newAdmin;
 
-      return ApiResponseDto.success(adminData, 'Admin created successfully', HttpStatus.CREATED);
+      return ApiResponseDto.success(
+        adminData,
+        'Admin created successfully',
+        HttpStatus.CREATED,
+      );
     } catch (error) {
       throw new Error(error.message);
     }
