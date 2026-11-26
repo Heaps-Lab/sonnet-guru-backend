@@ -24,11 +24,19 @@ export class CreateBookDto {
 
   @ApiPropertyOptional({
     description: 'Price of the book (optional)',
-    example: 299.99,
+    example: 700,
   })
   @IsOptional()
   @IsNumber()
   price?: number;
+
+  @ApiPropertyOptional({
+    description: 'Discount price of the book (optional, should be <= price)',
+    example: 650,
+  })
+  @IsOptional()
+  @IsNumber()
+  discountPrice?: number;
 
   @ApiPropertyOptional({
     description: 'Description of the book (optional)',

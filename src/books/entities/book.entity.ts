@@ -23,6 +23,9 @@ export class Book {
   @Column({ type: 'decimal', precision: 10, scale: 2, nullable: true })
   price: number;
 
+  @Column({ type: 'decimal', precision: 10, scale: 2, nullable: true })
+  discountPrice: number;
+
   @Column({ type: 'varchar', length: 20, default: '01821738855' })
   whatsappNumber: string;
 
