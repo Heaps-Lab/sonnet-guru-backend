@@ -29,15 +29,14 @@ import { PaymentStatus } from '../common/enums/payment.enum';
 
 @ApiTags('Payments')
 @Controller('payments')
-@UseGuards(JwtAuthGuard, PermissionGuard)
 @ApiBearerAuth()
 export class PaymentsController {
   constructor(private readonly paymentsService: PaymentsService) {}
 
   @Post('manual-claim')
-  @Permission('payment.view')
+  @UseGuards(JwtAuthGuard, PermissionGuard)
   @ApiOperation({
-    summary: 'Submit manual payment claim for course enrollment',
+    summary: 'Submit manual payment claim for course enrollment (STUDENTS)',
   })
   @ApiResponse({
     status: 201,
@@ -59,9 +58,10 @@ export class PaymentsController {
   }
 
   @Patch('claims/:id/verify')
+  @UseGuards(JwtAuthGuard, PermissionGuard)
   @Permission('payment.verify')
   @ApiParam({ name: 'id', description: 'Payment claim ID' })
-  @ApiOperation({ summary: 'Verify payment claim (admins only)' })
+  @ApiOperation({ summary: 'Verify payment claim (SUPER ADMIN ONLY)' })
   @ApiResponse({ status: 200, description: 'Payment verified successfully' })
   @ApiResponse({
     status: 400,
@@ -69,7 +69,7 @@ export class PaymentsController {
   })
   @ApiResponse({
     status: 403,
-    description: 'Forbidden - insufficient permissions',
+    description: 'Forbidden - only Super Admin can verify payments',
   })
   @ApiResponse({ status: 404, description: 'Payment claim not found' })
   verifyPayment(
@@ -81,21 +81,22 @@ export class PaymentsController {
   }
 
   @Get('claims')
-  @Permission('payment.view')
+  @UseGuards(JwtAuthGuard, PermissionGuard)
+  @Permission('payment.verify')
   @ApiQuery({
     name: 'status',
     enum: PaymentStatus,
     required: false,
     description: 'Filter by payment status',
   })
-  @ApiOperation({ summary: 'Get all payment claims (admins only)' })
+  @ApiOperation({ summary: 'Get all payment claims (SUPER ADMIN ONLY)' })
   @ApiResponse({
     status: 200,
     description: 'Payment claims retrieved successfully',
   })
   @ApiResponse({
     status: 403,
-    description: 'Forbidden - insufficient permissions',
+    description: 'Forbidden - only Super Admin can view all claims',
   })
   findAllClaims(
     @Query('status') status: PaymentStatus,
@@ -105,8 +106,9 @@ export class PaymentsController {
   }
 
   @Get('my-claims')
+  @UseGuards(JwtAuthGuard, PermissionGuard)
   @Permission('payment.view')
-  @ApiOperation({ summary: 'Get my payment claims' })
+  @ApiOperation({ summary: 'Get my payment claims (STUDENTS)' })
   @ApiResponse({
     status: 200,
     description: 'My payment claims retrieved successfully',
@@ -116,9 +118,12 @@ export class PaymentsController {
   }
 
   @Get('claims/:id')
+  @UseGuards(JwtAuthGuard, PermissionGuard)
   @Permission('payment.view')
   @ApiParam({ name: 'id', description: 'Payment claim ID' })
-  @ApiOperation({ summary: 'Get payment claim by ID' })
+  @ApiOperation({
+    summary: 'Get payment claim by ID (can only view own claims)',
+  })
   @ApiResponse({
     status: 200,
     description: 'Payment claim retrieved successfully',
@@ -136,30 +141,32 @@ export class PaymentsController {
   }
 
   @Get('pending-claims')
-  @Permission('payment.view')
-  @ApiOperation({ summary: 'Get pending payment claims (admins only)' })
+  @UseGuards(JwtAuthGuard, PermissionGuard)
+  @Permission('payment.verify')
+  @ApiOperation({ summary: 'Get pending payment claims (SUPER ADMIN ONLY)' })
   @ApiResponse({
     status: 200,
     description: 'Pending claims retrieved successfully',
   })
   @ApiResponse({
     status: 403,
-    description: 'Forbidden - insufficient permissions',
+    description: 'Forbidden - only Super Admin can view pending claims',
   })
   getPendingClaims(@CurrentUser() user: User) {
     return this.paymentsService.getPendingClaims(user);
   }
 
   @Get('statistics')
-  @Permission('payment.view')
-  @ApiOperation({ summary: 'Get payment statistics (admins only)' })
+  @UseGuards(JwtAuthGuard, PermissionGuard)
+  @Permission('payment.verify')
+  @ApiOperation({ summary: 'Get payment statistics (SUPER ADMIN ONLY)' })
   @ApiResponse({
     status: 200,
     description: 'Payment statistics retrieved successfully',
   })
   @ApiResponse({
     status: 403,
-    description: 'Forbidden - insufficient permissions',
+    description: 'Forbidden - only Super Admin can view statistics',
   })
   getPaymentStatistics(@CurrentUser() user: User) {
     return this.paymentsService.getPaymentStatistics(user);
@@ -168,14 +175,14 @@ export class PaymentsController {
 
 @ApiTags('Enrollments')
 @Controller('enrollments')
-@UseGuards(JwtAuthGuard, PermissionGuard)
 @ApiBearerAuth()
 export class EnrollmentsController {
   constructor(private readonly paymentsService: PaymentsService) {}
 
   @Get('my-enrollments')
+  @UseGuards(JwtAuthGuard, PermissionGuard)
   @Permission('enrollment.view')
-  @ApiOperation({ summary: 'Get my course enrollments' })
+  @ApiOperation({ summary: 'Get my course enrollments (STUDENTS)' })
   @ApiResponse({
     status: 200,
     description: 'My enrollments retrieved successfully',
@@ -185,10 +192,11 @@ export class EnrollmentsController {
   }
 
   @Get('courses/:courseId')
+  @UseGuards(JwtAuthGuard, PermissionGuard)
   @Permission('enrollment.view')
   @ApiParam({ name: 'courseId', description: 'Course ID' })
   @ApiOperation({
-    summary: 'Get course enrollments (instructors and admins only)',
+    summary: 'Get course enrollments (TEACHERS & ADMINS)',
   })
   @ApiResponse({
     status: 200,
@@ -207,9 +215,10 @@ export class EnrollmentsController {
   }
 
   @Get('check/:courseId')
+  @UseGuards(JwtAuthGuard, PermissionGuard)
   @Permission('enrollment.view')
   @ApiParam({ name: 'courseId', description: 'Course ID' })
-  @ApiOperation({ summary: 'Check enrollment status for a course' })
+  @ApiOperation({ summary: 'Check enrollment status for a course (STUDENTS)' })
   @ApiResponse({
     status: 200,
     description: 'Enrollment status retrieved successfully',
